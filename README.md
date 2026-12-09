@@ -86,6 +86,22 @@ curl (client)
   isolate the app traffic on its own AWS Load Balancer, selecting only Routes
   labeled `type: sharded`. **Identical in both the before and after states —
   no OpenShift-side change was required to fix this.**
+
+  **Important:** creating a sharded `IngressController` is not exclusive by
+  default. The *default* `IngressController` will continue to admit and
+  serve the same Routes unless you explicitly exclude them, which means the
+  app stays reachable through the default router's own Load Balancer/VIP
+  completely bypassing whatever is protecting the shard. To make the shard
+  truly exclusive:
+  ```
+  oc patch ingresscontroller default -n openshift-ingress-operator --type=merge \
+    -p '{"spec":{"routeSelector":{"matchExpressions":[{"key":"type","operator":"NotIn","values":["sharded"]}]}}}'
+  ```
+  This is worth checking in any real environment that relies on a sharded
+  ingress for security isolation (e.g., "all traffic for these apps goes
+  through this one controlled path") — if the default router hasn't been
+  explicitly excluded, there may be a second, unprotected path to the same
+  applications via its separate Load Balancer address.
 - `haproxy-ssl-bridge.cfg` — the "before" config: pure Layer 4 TCP
   passthrough, standing in for a load balancer/appliance in SSL Bridge mode.
 - `haproxy-ssl-offload-after.cfg` — the "after" config: real TLS termination
