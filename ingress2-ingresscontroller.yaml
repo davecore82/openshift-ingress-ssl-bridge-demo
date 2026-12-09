@@ -1,0 +1,15 @@
+apiVersion: operator.openshift.io/v1
+kind: IngressController
+metadata:
+  name: ingress2
+  namespace: openshift-ingress-operator
+spec:
+  domain: ingress2.apps.<cluster-domain>
+  replicas: 2
+  routeSelector:
+    matchLabels:
+      type: sharded
+  endpointPublishingStrategy:
+    type: LoadBalancerService
+    loadBalancer:
+      scope: External
